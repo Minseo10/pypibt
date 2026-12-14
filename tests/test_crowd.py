@@ -12,8 +12,8 @@ from pypibt.crowd.simulation import RunConfig, run
 
 def test_maps_keep_endpoints_paired_and_awareness_nested():
     reference = None
-    for kind in ("open", "funnel", "barrier", "walls"):
-        graph = Graph(make_map(kind))
+    for kind in ("open", "funnel", "barrier", "walls", "barrier_tall", "walls_thick"):
+        graph = Graph(make_map(kind, length=18 if kind == "walls_thick" else 12))
         starts, goals = scenario(graph, 100, 7)
         coords = ([graph.cells[v] for v in starts], [graph.cells[v] for v in goals])
         if reference is None:
@@ -28,6 +28,23 @@ def test_maps_keep_endpoints_paired_and_awareness_nested():
     assert np.all(awareness(100, 0.25, 7) <= awareness(100, 0.5, 7))
     assert awareness(100, 0.25, 7).sum() == 25
     assert Graph(np.ones((1, 3), dtype=bool)).bridge_count() == 2
+
+
+def test_large_obstacles_create_meaningful_route_choices():
+    small = Graph(make_map("barrier"))
+    tall = Graph(make_map("barrier_tall"))
+    start, goal = (16, 6), (16, 25)
+    small_route = small.distances(small.index[goal])[small.index[start]]
+    tall_route = tall.distances(tall.index[goal])[tall.index[start]]
+    assert tall_route >= small_route + 10
+
+    walls = make_map("walls_thick", length=18)
+    assert walls[15:17, 7:25].all()
+    assert not walls[8:15, 7:25].any()
+    assert not walls[17:24, 7:25].any()
+    graph = Graph(walls)
+    crossing = graph.distances(graph.index[11, 25])[graph.index[11, 6]]
+    assert crossing >= 19 + 8
 
 
 def test_forecast_excludes_self_and_counts_reverse_flow():
