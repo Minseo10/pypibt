@@ -107,7 +107,13 @@ def analyze(directory):
                     color = plt.get_cmap("tab10")(n_index)
                     style = "-" if method in ("geometry", "distance") else "--"
                     ax.plot(
-                        xs, ys, style, marker="o", label=f"{method}, N={n}", color=color
+                        xs,
+                        ys,
+                        style,
+                        marker="o",
+                        markersize=3,
+                        label=f"{method}, N={n}",
+                        color=color,
                     )
                     ax.fill_between(xs, lows, highs, color=color, alpha=0.12)
                     ax.set(xlabel="Aware fraction", title=metric_title)
@@ -262,7 +268,7 @@ def prediction_analysis(directory, runs, figures):
             }
         )
         fig, ax = plt.subplots(figsize=(6, 4), constrained_layout=True)
-        ax.scatter(x, y, alpha=0.12, s=9)
+        ax.scatter(x, y, alpha=0.12, s=4)
         if np.ptp(x) > 0:
             bins = np.unique(np.quantile(x, np.linspace(0, 1, 8)))
             bx, by = [], []
@@ -273,7 +279,9 @@ def prediction_analysis(directory, runs, figures):
                 if mask.any():
                     bx.append(x[mask].mean())
                     by.append(y[mask].mean())
-            ax.plot(bx, by, "o-", color="#d56b15", label="Binned mean")
+            ax.plot(
+                bx, by, "o-", markersize=4, color="#d56b15", label="Binned mean"
+            )
             ax.legend()
         ax.set(
             xlabel="Uncalibrated forecast risk",
@@ -312,6 +320,7 @@ def burden_plot(rows, output, title):
                         y,
                         "-" if flag == "aware" else "--",
                         marker="o" if method == "geometry" else "x",
+                        markersize=3,
                         color=color,
                         label=f"{method}, {flag}, N={n}",
                     )
