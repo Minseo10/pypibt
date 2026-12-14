@@ -40,7 +40,27 @@ Mean capped arrival time in steps, averaged over 20 paired seeds. Because all ro
 - In the N=100 funnel, aware robots at p=.5 have a mean detour ratio of **1.530**, versus **1.339** for unaware robots, while their mean waiting is **0.944 steps lower**. Route burden and waiting benefits differ; these group summaries are descriptive.
 - Completion is saturated at 100%. Arrival time, waiting, and detours distinguish these runs; more challenging settings would be needed to establish completion-rate gains.
 
+### Performance plots for every layout
+
+Each plot includes 20, 50, and 100 robots across all awareness fractions. The table above highlights the 100-robot results.
+
+**Funnel**
+
 ![Funnel performance across population and awareness](main/figures/01-funnel-performance.png)
+
+**Open space**
+
+![Open-space performance across population and awareness](main/figures/02-open-performance.png)
+
+**Point barrier**
+
+![Point-barrier performance across population and awareness](main/figures/00-barrier-performance.png)
+
+**Flanking walls**
+
+![Flanking-wall performance across population and awareness](main/figures/03-walls-performance.png)
+
+The [burden plots for every layout](main/figures/) separate aware and unaware robot detours. The funnel example is below.
 
 ![Funnel detour burden and group completion](main/figures/01-funnel-burden.png)
 
@@ -85,7 +105,23 @@ Passive diagnostics are computed only during distance-only routing, so avoidance
 - Width correction does **not** improve passive rank correlation in these N=100 comparisons, despite sometimes improving routing. A weaker effective penalty or altered route allocation could explain this; these experiments do not establish the causal mechanism.
 - Passive accuracy is measured under the baseline policy. It cannot alone explain closed-loop behavior after the routing policy changes.
 
+The following plots use the geometry score at N=100. Each blue point is one robot's forecast window. The orange line averages observed waits within ranges of forecast risk.
+
+**Funnel**
+
 ![Funnel prediction diagnostic at N=100](main/figures/prediction-06-funnel-geometry.png)
+
+**Open space**
+
+![Open-space prediction diagnostic at N=100](main/figures/prediction-12-open-geometry.png)
+
+**Point barrier**
+
+![Point-barrier prediction diagnostic at N=100](main/figures/prediction-00-barrier-geometry.png)
+
+**Flanking walls**
+
+![Flanking-wall prediction diagnostic at N=100](main/figures/prediction-18-walls-geometry.png)
 
 See [all prediction statistics](main/prediction_summary.csv) and [all figures](main/figures/). Performance intervals use 2,000 seed-bootstrap resamples; correlation intervals use 500 whole-seed resamples. Many comparisons are exploratory and no multiple-comparison correction is applied.
 
@@ -93,7 +129,9 @@ See [all prediction statistics](main/prediction_summary.csv) and [all figures](m
 
 - With opposing flow, N=50 and p=.5, the geometry-aware funnel mean arrival is **48.75, 43.35, and 38.31 steps** for openings of 1, 2, and 4 cells respectively (three seeds each).
 - Isolated-barrier sizes 3, 5, and 7 give **32.77, 33.25, and 33.68 steps** under the same population, policy, and direction. Corridor results are retained for every width/length and traffic direction, not selected for a favorable trend.
-- In the three-seed funnel ablation, forecast horizons 5, 10, and 20 give **41.81, 43.35, and 42.56 steps**. Stronger or longer prediction is not automatically better. No parameters were retuned on the main-study seeds.
+- In the three-seed funnel ablation, forecast horizons 5, 10, and 20 give **41.81, 43.35, and 42.56 arrival steps**. A longer forecast does not automatically improve arrival.
+- With N=50, p=.5, K=10, and beta=2, geometry penalty weights 0.5, 2, and 8 give **42.06, 43.35, and 43.59 arrival steps** in the funnel, and **32.79, 33.49, and 34.13** between walls. Funnel detour ratios rise from **1.180 to 1.209 to 1.272**. At weight 8, funnel waiting falls to **1.41 steps** from **3.14** at weight 2, but arrival does not improve.
+- Removing the counterflow penalty, beta=0 instead of 2, gives **43.33 versus 43.35 steps** in the funnel and **32.81 versus 33.49** between walls at K=10 and weight=2. These three-seed comparisons are descriptive, not evidence that the penalty is generally harmful. No parameters were retuned on the main-study seeds. [Corrected ablation metrics](ablations/aggregate.csv) and [paired baseline differences](ablations/paired_differences.csv) retain the full results.
 - These controls change geometry and therefore can change route lengths and free space as well as congestion. They diagnose sensitivity; they do not isolate a pure geometry effect at exactly matched density and bypass cost.
 - The initial ablation sweep treated `2` and `2.0` as different configuration keys. A regression check now prevents this. Its 84 rows are preserved for audit only; use the corrected 72-run set for interpretation.
 
