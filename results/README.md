@@ -46,7 +46,27 @@ The same p=0.25 comparison shows how the effect changes with population. Each en
 
 ![N=100 arrival curves for the two enlarged obstacles](fine/figures/n100-arrival.png)
 
-The [full performance plots](fine/figures/) cover all four layouts, three populations, and 21 awareness fractions: [open](fine/figures/02-open-performance.png), [funnel](fine/figures/01-funnel-performance.png), [tall barrier](fine/figures/00-barrier_tall-performance.png), and [thick walls](fine/figures/03-walls_thick-performance.png). Solid curves use the geometry cost, dashed curves use the traffic cost, and blue, orange, and green indicate N=20, 50, and 100. Shaded bands are seed-bootstrap 95% intervals for each curve. Completion is 1.0 throughout, so the completion curves overlap.
+The full performance plots cover all four layouts, three populations, and 21 awareness fractions. Solid curves use the geometry cost, dashed curves use the traffic cost, and blue, orange, and green indicate N=20, 50, and 100. Shaded bands are seed-bootstrap 95% intervals for each curve. Completion is 1.0 throughout, so the completion curves overlap.
+
+**Open space**
+
+![Open-space performance across awareness fractions](fine/figures/02-open-performance.png)
+
+**Funnel**
+
+![Funnel performance across awareness fractions](fine/figures/01-funnel-performance.png)
+
+**Tall barrier**
+
+![Tall-barrier performance across awareness fractions](fine/figures/00-barrier_tall-performance.png)
+
+**Thick walls**
+
+![Thick-walls performance across awareness fractions](fine/figures/03-walls_thick-performance.png)
+
+The thick-walls burden plot separates aware and unaware robots' detours. The [other burden plots](fine/figures/) are available with the full artifact set.
+
+![Aware and unaware detours on thick walls](fine/figures/03-walls_thick-burden.png)
 
 ## Does forecast risk predict waiting?
 
@@ -59,7 +79,23 @@ During distance-only runs, the two congestion scores are computed without changi
 | Tall barrier | 0.496 | 0.493 |
 | Thick walls | 0.541 | 0.535 |
 
-Forecast risk has a stronger positive rank association with waiting in the funnel and thick walls than in open space. The geometry correction does not raise Spearman in these comparisons, even where geometry routing improves arrival. Passive correlation alone cannot explain the behavior after robots begin changing routes. View the N=100 diagnostics for [open](fine/figures/prediction-12-open-geometry.png), [funnel](fine/figures/prediction-06-funnel-geometry.png), [tall barrier](fine/figures/prediction-00-barrier_tall-geometry.png), and [thick walls](fine/figures/prediction-18-walls_thick-geometry.png).
+Forecast risk has a stronger positive rank association with waiting in the funnel and thick walls than in open space. The geometry correction does not raise Spearman in these comparisons, even where geometry routing improves arrival. Passive correlation alone cannot explain the behavior after robots begin changing routes. The N=100 geometry-score diagnostics are shown below.
+
+**Open space**
+
+![Open-space forecast risk and observed waits](fine/figures/prediction-12-open-geometry.png)
+
+**Funnel**
+
+![Funnel forecast risk and observed waits](fine/figures/prediction-06-funnel-geometry.png)
+
+**Tall barrier**
+
+![Tall-barrier forecast risk and observed waits](fine/figures/prediction-00-barrier_tall-geometry.png)
+
+**Thick walls**
+
+![Thick-walls forecast risk and observed waits](fine/figures/prediction-18-walls_thick-geometry.png)
 
 ## Reading the metrics
 
