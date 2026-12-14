@@ -6,15 +6,18 @@ These experiments test how partial use of congestion-aware routing affects group
 
 | Dataset | Recorded runs | Conditions | Evidence |
 | --- | ---: | --- | --- |
+| Fine awareness sweep | 9,840 | Open, funnel, tall barrier, thick walls; p every 0.05; N=20/50/100; 20 seeds | [Tables, figures, and videos](fine/) |
 | Main study | 2,160 | Four maps; 20/50/100 robots; p=0/.25/.5/.75/1; 20 paired seeds | [Tables and figures](main/) |
 | Geometry controls | 270 | N=50, p=.5; width/size/length; one-way/opposing flow; 3 seeds | [Tables and figures](geometry/) |
 | Corrected ablations | 72 | Funnel/walls; forecast horizon, congestion weight, counterflow; 3 seeds | [Tables and figures](ablations/) |
 | Smoke run | 3 | Funnel, N=20, seed 0, 80-step horizon | [Tables and video](smoke/) |
 | Initial ablations, superseded | 84 | Includes 12 redundant runs from integer/float parameter spelling | [Preserved audit evidence](ablations-initial/) |
 
-All **2,589 recorded runs** completed with no collision-validation failure, and every robot arrived within the configured horizon. The initial ablation set is not additional statistical evidence: it contains the same 72 semantic conditions plus 12 duplicates, and overlaps the corrected rerun. Main comparisons use 20 independent scenario seeds per condition; geometry/ablation comparisons use three.
+All **12,429 recorded runs** completed with no collision-validation failure, and every robot arrived within the configured horizon. The initial ablation set is not additional statistical evidence: it contains the same 72 semantic conditions plus 12 duplicates, and overlaps the corrected rerun. Main and fine comparisons use 20 independent scenario seeds per condition; geometry/ablation comparisons use three.
 
 The main, geometry, smoke, and initial-ablation runs use implementation commit `5178a6b`. Corrected ablations use `8b9ea25`, which normalizes numerically equivalent sweep parameters before deduplication; the simulator and planner are unchanged. Exact source SHA-256 hashes, configuration, package versions, and commit IDs are in each dataset manifest and per-run provenance. A dirty worktree flag reflects generated results and report/check-script changes; the simulation source hashes are verified within each archive.
+
+The fine sweep uses implementation commit `6088316`. It adds larger barrier and wall variants while retaining the original layouts and their historical results. At N=100, geometry routing on the tall barrier improves mean arrival from 50.33 to 48.25 steps at p=.25. On thick walls, it improves 52.89 to 45.95 steps at p=.35. Full awareness worsens both. See the [fine sweep report](fine/) for uncertainty, all fractions, and videos.
 
 ## Reading the performance plots
 
