@@ -13,7 +13,7 @@ bash scripts/ci_check.sh
 ```
 
 1. **Baseline:** `StudyPIBT` delegates collision resolution and priority inheritance to upstream PIBT. The only upstream extension is `candidate_score`. Arrived robots are removed before the next step; this intentionally differs from upstream's persistent-at-goal convention.
-2. **Maps:** `make_map` generates open, funnel, isolated barrier, and flanking-wall layouts. `scenario` selects disjoint start/goal positions from fixed left/right regions. Seeds pair the same endpoint coordinates across maps and methods. Awareness is a nested seeded subset of robot IDs, independent of planning randomness.
+2. **Maps:** `make_map` generates open, funnel, isolated barrier, and flanking-wall layouts. Larger `barrier_tall` and `walls_thick` variants preserve the original layouts and results. On the 32×32 grid, `barrier_tall` is 5 cells wide and 20 high. `walls_thick` uses two 7-cell-thick, 18-cell-long slabs around a 2-cell passage. `scenario` selects disjoint start/goal positions from fixed left/right regions. Seeds pair the same endpoint coordinates across maps and methods. Awareness is a nested seeded subset of robot IDs, independent of planning randomness.
 3. **Mixed preferences:** `Forecast` builds vertex and reverse-edge traffic estimates. Reverse Dijkstra computes per-agent cost-to-go fields; PIBT ranks moves using those fields.
 4. **Validation and experiments:** safety checks run every step. Passive forecasts in distance-only runs measure prediction quality without changing motion. The CLI records per-robot metrics, trajectories, run settings, source hash, revision, environment, and timing.
 5. **Schedule:** baseline/maps → method/validation → experiments/report. Pymunk is a replay layer, not the source of the numerical results.
@@ -55,9 +55,15 @@ uv run --locked --extra study --no-dev crowd-study plot results/geometry
 uv run --locked --extra study --no-dev crowd-study sweep \
   --config configs/ablations.json --output results/ablations
 uv run --locked --extra study --no-dev crowd-study plot results/ablations
+
+# Finer awareness sweep with the larger obstacle variants.
+uv run --locked --extra study --no-dev crowd-study sweep \
+  --config configs/fine.json --output results/fine
+uv run --locked --extra study --no-dev crowd-study plot results/fine
 ```
 
 - `configs/pilot.json` uses three seeds and the same main conditions (324 unique runs); the full sweep uses 2,160 unique runs. Identical `p=0` baselines are computed once, not once per routing model.
+- `configs/fine.json` uses 0.05 awareness increments, 20 seeds, three populations, and four maps, for 9,840 unique runs. It replaces the small barrier and walls with the larger variants while retaining open and funnel controls. Keep the older result folders as historical comparisons rather than pooling their obstacle labels with the new maps.
 - Geometry controls fix `N=50`, `p=.5`, vary funnel width, barrier size, or corridor width/length, and include both traffic directions. Three seeds make this a diagnostic study, not a definitive parameter comparison.
 - Ablations vary the forecast horizon, congestion weight, and counterflow term on funnel/wall maps. They are exploratory; no automatic parameter selection or test-set tuning occurs.
 - To create a custom sweep, copy a configuration and change `defaults`, `cases`, or `sweep`. Values in `sweep` override `cases`, which override `defaults`. `crowd-study run --config single.json --output results/single` accepts one `RunConfig` object instead.

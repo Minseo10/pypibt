@@ -66,8 +66,8 @@ class Graph:
 
 
 def make_map(kind="funnel", size=32, width=2, length=12, barrier_size=5):
-    if size < 24 or not 1 <= width <= size // 3 or not 2 <= length <= size - 16:
-        raise ValueError("Use size >= 24, width in [1,size//3], length in [2,size-16]")
+    if size < 24 or not 1 <= width <= size // 3 or not 2 <= length <= size - 14:
+        raise ValueError("Use size >= 24, width in [1,size//3], length in [2,size-14]")
     if not 1 <= barrier_size <= size // 3:
         raise ValueError("Invalid barrier_size")
     grid = np.ones((size, size), dtype=bool)
@@ -84,11 +84,19 @@ def make_map(kind="funnel", size=32, width=2, length=12, barrier_size=5):
     elif kind == "barrier":
         lo = mid - barrier_size // 2
         grid[lo : lo + barrier_size, lo : lo + barrier_size] = False
+    elif kind == "barrier_tall":
+        lo = mid - barrier_size // 2
+        grid[6 : size - 6, lo : lo + barrier_size] = False
     elif kind == "walls":
         lo = mid - width // 2
         left = mid - length // 2
         grid[lo - 1, left : left + length] = False
         grid[lo + width, left : left + length] = False
+    elif kind == "walls_thick":
+        lo = mid - width // 2
+        left = mid - length // 2
+        grid[lo - 7 : lo, left : left + length] = False
+        grid[lo + width : lo + width + 7, left : left + length] = False
     elif kind != "open":
         raise ValueError(f"Unknown map: {kind}")
     return grid
