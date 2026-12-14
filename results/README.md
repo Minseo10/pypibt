@@ -1,171 +1,85 @@
 # Crowd Control experiment results
 
-These experiments test how partial use of congestion-aware routing affects group arrival performance. The main finding is conditional: moderate awareness helps in several tested conditions, while universal awareness can worsen arrival time. The score's ability to rank future waiting is a separate question from the routing policy's performance.
+This report covers the latest study of how the fraction of congestion-aware robots, population size, and obstacle layout affect the whole group's arrival time. Moderate awareness improves arrival in several dense settings. Making every robot aware can instead cause long detours and delays.
 
-## Evidence and scope
+## Experiment
 
-| Dataset | Recorded runs | Conditions | Evidence |
-| --- | ---: | --- | --- |
-| Fine awareness sweep | 9,840 | Open, funnel, tall barrier, thick walls; p every 0.05; N=20/50/100; 20 seeds | [Tables, figures, and videos](fine/) |
-| Main study | 2,160 | Four maps; 20/50/100 robots; p=0/.25/.5/.75/1; 20 paired seeds | [Tables and figures](main/) |
-| Geometry controls | 270 | N=50, p=.5; width/size/length; one-way/opposing flow; 3 seeds | [Tables and figures](geometry/) |
-| Corrected ablations | 72 | Funnel/walls; forecast horizon, congestion weight, counterflow; 3 seeds | [Tables and figures](ablations/) |
-| Smoke run | 3 | Funnel, N=20, seed 0, 80-step horizon | [Tables and video](smoke/) |
-| Initial ablations, superseded | 84 | Includes 12 redundant runs from integer/float parameter spelling | [Preserved audit evidence](ablations-initial/) |
+- Four 32×32 layouts are tested: open space, a funnel, a tall 5×20 barrier, and two thick walls with a 2-cell passage. The [layout comparison](fine/figures/layout-comparison.png) shows the original and enlarged obstacles.
+- Populations are 20, 50, and 100 robots. The configured aware fraction p runs from 0 to 1 in increments of 0.05, with 20 paired seeds per condition. The assigned aware count is floor(Np), so the realized fraction at N=50 can differ slightly from p.
+- All robots share the same Priority Inheritance with Backtracking collision planner. Unaware robots prefer distance-based routes. Aware robots use either traffic or geometry costs. The p=0 run is the paired distance-only baseline for both methods.
+- The 9,840 unique runs finished without a collision-validation failure. Every robot reached its goal within the 500-step horizon. The sweep took 18 minutes 31 seconds on the recorded machine, excluding later analysis and packaging.
 
-All **12,429 recorded runs** completed with no collision-validation failure, and every robot arrived within the configured horizon. The initial ablation set is not additional statistical evidence: it contains the same 72 semantic conditions plus 12 duplicates, and overlaps the corrected rerun. Main and fine comparisons use 20 independent scenario seeds per condition; geometry/ablation comparisons use three.
+![Original and enlarged obstacle layouts](fine/figures/layout-comparison.png)
 
-The main, geometry, smoke, and initial-ablation runs use implementation commit `5178a6b`. Corrected ablations use `8b9ea25`, which normalizes numerically equivalent sweep parameters before deduplication; the simulator and planner are unchanged. Exact source SHA-256 hashes, configuration, package versions, and commit IDs are in each dataset manifest and per-run provenance. A dirty worktree flag reflects generated results and report/check-script changes; the simulation source hashes are verified within each archive.
+| Route preference | Cost of moving from u to v |
+| --- | --- |
+| Distance | 1 |
+| Traffic | 1 + weight × (F + beta × B) |
+| Geometry | 1 + weight × (F + beta × B) / W(v) |
 
-The fine sweep uses implementation commit `6088316`. It adds larger barrier and wall variants while retaining the original layouts and their historical results. At N=100, geometry routing on the tall barrier improves mean arrival from 50.33 to 48.25 steps at p=.25. On thick walls, it improves 52.89 to 45.95 steps at p=.35. Full awareness worsens both. See the [fine sweep report](fine/) for uncertainty, all fractions, and videos.
+F counts other robots' predicted visits to v divided by the forecast horizon. B counts their predicted movement against u → v divided by that horizon. W(v) is a local obstacle-clearance proxy equal to clip(2 × obstacle distance − 1, 1, 5). The forecast horizon K is 10 steps, weight is 2, and beta is 2. These are route-preference costs rather than calibrated delay predictions. The [study guide](../docs/CROWD_STUDY.md) gives the exact definitions.
 
-## Reading the performance plots
+## Group arrival at N=100
 
-- Solid lines show geometry-aware routing. Dashed lines show traffic-aware routing. Blue, orange, and green mean 20, 50, and 100 robots. Shaded bands are 95% intervals across scenario seeds for each curve.
-- The x-axis is the aware fraction `p`. At `p=0`, every robot uses distance-only routing: move cost 1 with the same PIBT collision handling, map, population, traffic direction, and seed as the compared methods. Both curves share this baseline point.
-- Completion fraction is the share of robots reaching a goal within the 500-step horizon. All runs in the main study have completion 1.0. In the completion panel the green curve is drawn last and covers the orange and blue curves.
-- In plot titles, `w` is the funnel opening width or the gap between flanking walls, and `L` is the wall length. `barrier` is the side length of the square point obstacle. Only the relevant map dimensions affect each layout, so `L` and `barrier` do not change the funnel shown here.
-- `K` is the number of steps projected in a congestion forecast. `weight` sets the congestion penalty strength. `beta` multiplies the penalty for robots predicted to travel in the opposite direction. In the main plots these values are 10, 2, and 2. The title's map width `w` differs from the local clearance factor used inside the geometry-aware score.
+Values are mean arrival steps across 20 paired seeds. All robots arrived, so capped arrival and ordinary arrival are equal. The last column is the geometry method's paired change from the distance baseline at the fixed comparison p=0.25. Negative values mean earlier arrival.
 
-## Main finding at N=100
-
-Mean capped arrival time in steps, averaged over 20 paired seeds. Because all robots arrived, capped arrival equals ordinary arrival time here. The 50% comparison was specified in the plan; it is not presented as an optimized fraction.
-
-| Geometry | Distance-only | Traffic-aware, p=.5 | Geometry-aware, p=.5 | Geometry-aware, p=1 | p=.5 minus baseline, paired 95% interval |
+| Layout | Distance p=0 | Traffic p=0.25 | Geometry p=0.25 | Geometry p=1 | Geometry change at p=0.25, 95% interval |
 | --- | ---: | ---: | ---: | ---: | --- |
-| open | 35.22 | 36.36 | 34.61 | 35.38 | -0.61 [-0.80, -0.41] |
-| funnel | 58.12 | 54.06 | 53.37 | 73.60 | -4.75 [-6.06, -3.48] |
-| barrier | 37.58 | 38.05 | 36.32 | 39.19 | -1.26 [-1.52, -1.02] |
-| walls | 37.14 | 37.91 | 36.30 | 39.30 | -0.84 [-1.12, -0.53] |
+| Open | 35.22 | 35.36 | 34.76 | 35.38 | −0.47 [−0.60, −0.33] |
+| Funnel | 58.12 | 52.96 | 53.34 | 73.60 | −4.78 [−5.91, −3.59] |
+| Tall barrier | 50.33 | 49.11 | 48.25 | 62.45 | −2.08 [−2.94, −1.30] |
+| Thick walls | 52.89 | 47.18 | 47.12 | 72.78 | −5.77 [−7.20, −4.54] |
 
-- In the funnel at N=100, geometry-aware routing at p=.5 reduces mean arrival by **4.75 steps (8.18%)** relative to distance-only routing. Universal awareness increases it by **15.48 steps (26.64%)**.
-- This is not a universal benefit: in the funnel at N=50, p=.5 gives 42.99 versus 42.69 baseline steps; the high-density finding should not be generalized to every density.
-- In the N=100 funnel, aware robots at p=.5 have a mean detour ratio of **1.530**, versus **1.339** for unaware robots, while their mean waiting is **0.944 steps lower**. Route burden and waiting benefits differ; these group summaries are descriptive.
-- Completion is saturated at 100%. Arrival time, waiting, and detours distinguish these runs; more challenging settings would be needed to establish completion-rate gains.
+- The strongest fixed-fraction improvement is on thick walls at N=100: 5.77 fewer steps at p=0.25. At p=1 the geometry method takes 72.78 steps, 19.89 more than baseline.
+- The full 0.05 sweep also observes 45.95 steps on thick walls at p=0.35, with a paired change of −6.94 [−8.48, −5.38]. This fraction was identified after inspecting the sweep. It is not an independently confirmed optimum.
+- On thick walls, p=0.35 reduces mean waits from 5.84 to 2.87 and detour ratio from 1.468 to 1.344. At p=1 the detour ratio rises to 2.024.
+- A larger obstacle also changes free space and solo path length. Differences from the historical small-obstacle results therefore do not isolate the effect of obstacle size alone.
 
-### Performance plots for every layout
+The same p=0.25 comparison shows how the effect changes with population. Each entry is geometry mean arrival minus its paired distance baseline, in steps.
 
-Each plot includes 20, 50, and 100 robots across all awareness fractions. The table above highlights the 100-robot results.
+| Layout | N=20 | N=50 | N=100 |
+| --- | ---: | ---: | ---: |
+| Open | −0.12 | −0.26 | −0.47 |
+| Funnel | −0.38 | −0.44 | −4.78 |
+| Tall barrier | −0.71 | −0.41 | −2.08 |
+| Thick walls | −0.77 | −1.90 | −5.77 |
 
-**Funnel**
+![N=100 arrival curves for the two enlarged obstacles](fine/figures/n100-arrival.png)
 
-![Funnel performance across population and awareness](main/figures/01-funnel-performance.png)
+The [full performance plots](fine/figures/) cover all four layouts, three populations, and 21 awareness fractions: [open](fine/figures/02-open-performance.png), [funnel](fine/figures/01-funnel-performance.png), [tall barrier](fine/figures/00-barrier_tall-performance.png), and [thick walls](fine/figures/03-walls_thick-performance.png). Solid curves use the geometry cost, dashed curves use the traffic cost, and blue, orange, and green indicate N=20, 50, and 100. Shaded bands are seed-bootstrap 95% intervals for each curve. Completion is 1.0 throughout, so the completion curves overlap.
 
-**Open space**
+## Does forecast risk predict waiting?
 
-![Open-space performance across population and awareness](main/figures/02-open-performance.png)
+During distance-only runs, the two congestion scores are computed without changing robot movement. Each score is compared with the robot's actual waits in the following 10-step forecast window. Spearman measures whether higher scores tend to rank above lower scores when actual waiting rises. It ranges from −1 to 1 and is not a probability or a calibrated estimate of delay.
 
-**Point barrier**
+| Layout, N=100 | Traffic score Spearman | Geometry score Spearman |
+| --- | ---: | ---: |
+| Open | 0.310 | 0.298 |
+| Funnel | 0.639 | 0.622 |
+| Tall barrier | 0.496 | 0.493 |
+| Thick walls | 0.541 | 0.535 |
 
-![Point-barrier performance across population and awareness](main/figures/00-barrier-performance.png)
+Forecast risk has a stronger positive rank association with waiting in the funnel and thick walls than in open space. The geometry correction does not raise Spearman in these comparisons, even where geometry routing improves arrival. Passive correlation alone cannot explain the behavior after robots begin changing routes. View the N=100 diagnostics for [open](fine/figures/prediction-12-open-geometry.png), [funnel](fine/figures/prediction-06-funnel-geometry.png), [tall barrier](fine/figures/prediction-00-barrier_tall-geometry.png), and [thick walls](fine/figures/prediction-18-walls_thick-geometry.png).
 
-**Flanking walls**
+## Reading the metrics
 
-![Flanking-wall performance across population and awareness](main/figures/03-walls-performance.png)
+- **Arrival steps:** Mean number of moves plus waits before reaching a goal. Lower is faster in simulation steps.
+- **Capped arrival:** Mean first-arrival step with unfinished robots assigned the 500-step horizon. It equals arrival steps here because completion is 100%.
+- **Wait gap:** Aware robots' mean waits minus unaware robots' mean waits. A negative value means aware robots wait less. It is undefined when either group is empty.
+- **Detour ratio:** Actual moves divided by solo shortest-path distance. A value of 1.195 means 19.5% more movement than the solo shortest path.
+- **Planning ms/step:** Mean computer processing time to calculate the whole swarm's next moves for one simulation step. It includes active forecasts, route costs, and PIBT, but excludes setup and passive diagnostics. It depends on hardware and is not physical robot speed.
 
-The [burden plots for every layout](main/figures/) separate aware and unaware robot detours. The funnel example is below.
+## Figures, videos, and reproduction
 
-![Funnel detour burden and group completion](main/figures/01-funnel-burden.png)
+- [Full report and artifact index](fine/)
+- [All 9,840 run summaries](fine/summary.csv), [aggregate metrics](fine/aggregate.csv), [paired baseline differences](fine/paired_differences.csv), and [prediction statistics](fine/prediction_summary.csv)
+- [Tall barrier replay](fine/videos/barrier_tall-geometry-n100-p0.5-seed0.mp4) and [thick walls replay](fine/videos/walls_thick-geometry-n100-p0.5-seed0.mp4), both for N=100, p=0.5, seed 0
+- [Experiment specification](fine/specification.json), [compressed raw runs](fine/raw_runs.tar.gz), and [integrity manifest](fine/manifest.json)
 
-## Planned summary table at N=50
+The videos are Pymunk replays of recorded grid trajectories, not physical dynamics tests. The [study guide](../docs/CROWD_STUDY.md) includes commands to regenerate the sweep and figures. At the five shared fractions, 1,080 open and funnel run summaries reproduce the earlier deterministic outputs exactly.
 
-All rows have 100% completion. Baseline is p=0; aware methods use p=.5. Waiting gap is aware minus unaware; baseline has no aware group. Detours use arrived robots. Planning times are illustrative local wall-clock measurements, not a controlled hardware benchmark.
+## Scope and historical results
 
-- **Arrival steps:** Average steps to reach a goal, counting moves and waits. Lower is better.
-- **Wait gap:** Aware robots' mean waits minus unaware robots' mean waits. Negative means aware robots wait less. It is undefined at `p=0` or `p=1`.
-- **Detour ratio:** Moves divided by the shortest path length. A ratio of 1.195 means 19.5% extra travel.
-- **Planning ms/step:** Computer time to calculate the whole swarm's next moves, averaged over simulation steps. For example, 0.668 means 0.668 milliseconds per step. It includes active congestion forecasting, route costs, and PIBT, but excludes setup and passive prediction diagnostics.
+These findings concern synthetic grid maps with shared positions and goals. All tested runs complete, so the evidence distinguishes arrival, waiting, detours, and computation cost rather than failure rate. The data do not establish a universally best awareness fraction or performance on physical robots.
 
-| Geometry | Method | Arrival steps | Wait gap | Detour ratio | Planning ms/step |
-| --- | --- | ---: | ---: | ---: | ---: |
-| open | distance | 33.13 | — | 1.039 | 0.109 |
-| open | traffic | 33.51 | +0.104 | 1.052 | 0.735 |
-| open | geometry | 32.66 | -0.018 | 1.026 | 0.720 |
-| funnel | distance | 42.69 | — | 1.192 | 0.099 |
-| funnel | traffic | 43.03 | -0.120 | 1.224 | 0.646 |
-| funnel | geometry | 42.99 | -0.086 | 1.195 | 0.668 |
-| barrier | distance | 34.51 | — | 1.072 | 0.103 |
-| barrier | traffic | 34.79 | +0.212 | 1.086 | 0.710 |
-| barrier | geometry | 33.70 | +0.000 | 1.051 | 0.725 |
-| walls | distance | 34.40 | — | 1.076 | 0.105 |
-| walls | traffic | 34.33 | +0.238 | 1.078 | 0.725 |
-| walls | geometry | 33.57 | -0.030 | 1.054 | 0.712 |
-
-Full metrics and intervals: [aggregate table](main/aggregate.csv), [paired differences](main/paired_differences.csv), [all individual runs](main/summary.csv).
-
-## Does the congestion score predict waiting?
-
-Passive diagnostics are computed only during distance-only routing, so avoidance cannot erase the outcome being predicted. Forecast risk is compared with actual waiting over non-overlapping 10-step windows, ending at arrival. The scores remain uncalibrated; correlations assess ordering, not accuracy in seconds.
-
-| Geometry, N=100 | Traffic score Spearman | Geometry score Spearman | Geometry score 95% interval |
-| --- | ---: | ---: | --- |
-| open | 0.310 | 0.298 | [0.276, 0.324] |
-| funnel | 0.639 | 0.622 | [0.613, 0.632] |
-| barrier | 0.416 | 0.407 | [0.383, 0.430] |
-| walls | 0.336 | 0.326 | [0.306, 0.349] |
-
-- The geometry score ranks waiting moderately in the funnel and less strongly in other layouts. This answers the obstacle-sensitivity question empirically rather than assuming one predictor works equally well everywhere.
-- Width correction does **not** improve passive rank correlation in these N=100 comparisons, despite sometimes improving routing. A weaker effective penalty or altered route allocation could explain this; these experiments do not establish the causal mechanism.
-- Passive accuracy is measured under the baseline policy. It cannot alone explain closed-loop behavior after the routing policy changes.
-
-The following plots use the geometry score at N=100. Each blue point is one robot's forecast window. The orange line averages observed waits within ranges of forecast risk.
-
-**Funnel**
-
-![Funnel prediction diagnostic at N=100](main/figures/prediction-06-funnel-geometry.png)
-
-**Open space**
-
-![Open-space prediction diagnostic at N=100](main/figures/prediction-12-open-geometry.png)
-
-**Point barrier**
-
-![Point-barrier prediction diagnostic at N=100](main/figures/prediction-00-barrier-geometry.png)
-
-**Flanking walls**
-
-![Flanking-wall prediction diagnostic at N=100](main/figures/prediction-18-walls-geometry.png)
-
-See [all prediction statistics](main/prediction_summary.csv) and [all figures](main/figures/). Performance intervals use 2,000 seed-bootstrap resamples; correlation intervals use 500 whole-seed resamples. Many comparisons are exploratory and no multiple-comparison correction is applied.
-
-## Geometry controls and ablations
-
-- With opposing flow, N=50 and p=.5, the geometry-aware funnel mean arrival is **48.75, 43.35, and 38.31 steps** for openings of 1, 2, and 4 cells respectively (three seeds each).
-- Isolated-barrier sizes 3, 5, and 7 give **32.77, 33.25, and 33.68 steps** under the same population, policy, and direction. Corridor results are retained for every width/length and traffic direction, not selected for a favorable trend.
-- In the three-seed funnel ablation, forecast horizons 5, 10, and 20 give **41.81, 43.35, and 42.56 arrival steps**. A longer forecast does not automatically improve arrival.
-- With N=50, p=.5, K=10, and beta=2, geometry penalty weights 0.5, 2, and 8 give **42.06, 43.35, and 43.59 arrival steps** in the funnel, and **32.79, 33.49, and 34.13** between walls. Funnel detour ratios rise from **1.180 to 1.209 to 1.272**. At weight 8, funnel waiting falls to **1.41 steps** from **3.14** at weight 2, but arrival does not improve.
-- Removing the counterflow penalty, beta=0 instead of 2, gives **43.33 versus 43.35 steps** in the funnel and **32.81 versus 33.49** between walls at K=10 and weight=2. These three-seed comparisons are descriptive, not evidence that the penalty is generally harmful. No parameters were retuned on the main-study seeds. [Corrected ablation metrics](ablations/aggregate.csv) and [paired baseline differences](ablations/paired_differences.csv) retain the full results.
-- These controls change geometry and therefore can change route lengths and free space as well as congestion. They diagnose sensitivity; they do not isolate a pure geometry effect at exactly matched density and bypass cost.
-- The initial ablation sweep treated `2` and `2.0` as different configuration keys. A regression check now prevents this. Its 84 rows are preserved for audit only; use the corrected 72-run set for interpretation.
-
-## Pymunk replay videos
-
-All main videos use **N=100, seed 0** as a fixed demonstration scenario; they are not claimed to represent typical or best-case outcomes. They run to the end of the logged simulation. Orange is aware; blue is unaware. Each MP4 has been decoded after rendering, and its PNG is a midpoint thumbnail.
-
-| Replay | MP4 | Thumbnail |
-| --- | --- | --- |
-| open, geometry, p=0.5 | [Video](main/videos/open-geometry-n100-p0.5-seed0.mp4) | [Image](main/videos/open-geometry-n100-p0.5-seed0.png) |
-| funnel, geometry, p=0.5 | [Video](main/videos/funnel-geometry-n100-p0.5-seed0.mp4) | [Image](main/videos/funnel-geometry-n100-p0.5-seed0.png) |
-| barrier, geometry, p=0.5 | [Video](main/videos/barrier-geometry-n100-p0.5-seed0.mp4) | [Image](main/videos/barrier-geometry-n100-p0.5-seed0.png) |
-| walls, geometry, p=0.5 | [Video](main/videos/walls-geometry-n100-p0.5-seed0.mp4) | [Image](main/videos/walls-geometry-n100-p0.5-seed0.png) |
-| funnel, distance, p=0 | [Video](main/videos/funnel-distance-n100-p0-seed0.mp4) | [Image](main/videos/funnel-distance-n100-p0-seed0.png) |
-| funnel, geometry, p=1 | [Video](main/videos/funnel-geometry-n100-p1-seed0.mp4) | [Image](main/videos/funnel-geometry-n100-p1-seed0.png) |
-
-![Funnel at 50 percent awareness](main/videos/funnel-geometry-n100-p0.5-seed0.png)
-
-These are Pymunk **kinematic replays** of discrete plans, not tests of continuous robot dynamics, acceleration limits, or physical collision avoidance. The smoke-run video is retained [here](smoke/videos/funnel-geometry.mp4).
-
-## Reproduce and inspect
-
-1. Follow [the study guide](../docs/CROWD_STUDY.md). Run configurations are copied into each dataset as `specification.json`.
-2. For exact historical reproduction, use the source commit from the dataset manifest. The later normalization fix changes run IDs for integer-valued parameters, but not trajectories or costs.
-3. Raw per-run CSVs, configuration, provenance, and compressed trajectories are in `raw_runs.tar.gz`. From a dataset directory, unpack with `tar -xzf raw_runs.tar.gz` to restore `runs/`, then use `crowd-study plot` or `crowd-study replay`.
-4. `python scripts/verify_results.py` verifies artifact hashes, raw/summary agreement, source hashes, robot counts, and per-robot step accounting. CI runs this in addition to the 17 tests.
-5. Setup and passive diagnostic time are separate from per-step planning time. Sweeps execute serially; ordinary system load and a brief overlap with smoke visualization were not controlled. Treat runtime as an implementation-cost indicator, not a benchmark ranking.
-
-## Limits and next decisions
-
-- Results cover synthetic maps and globally shared intentions. They do not establish performance with noisy sensing, decentralized communication, or physical robots.
-- All conditions complete, so tougher traffic or constrained bypasses are needed to study failure rates. Do not extrapolate the observed arrival gains to arbitrary layouts.
-- A small clearance penalty is only one geometry model. The mixed prediction/routing findings motivate queue-length or corridor-length features, evaluated on held-out layouts.
-- The study supports testing partial awareness and reporting both group benefit and individual detours. It does not establish a universally optimal awareness fraction or a new state-of-the-art planner.
+The earlier [main study](main/) used smaller point barriers and thin walls. Its [geometry controls](geometry/) and [parameter ablations](ablations/) also belong to those earlier layouts. They remain available for historical comparison but are not pooled with the enlarged-obstacle results.
