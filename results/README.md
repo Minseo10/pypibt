@@ -16,6 +16,14 @@ All **2,589 recorded runs** completed with no collision-validation failure, and 
 
 The main, geometry, smoke, and initial-ablation runs use implementation commit `5178a6b`. Corrected ablations use `8b9ea25`, which normalizes numerically equivalent sweep parameters before deduplication; the simulator and planner are unchanged. Exact source SHA-256 hashes, configuration, package versions, and commit IDs are in each dataset manifest and per-run provenance. A dirty worktree flag reflects generated results and report/check-script changes; the simulation source hashes are verified within each archive.
 
+## Reading the performance plots
+
+- Solid lines show geometry-aware routing. Dashed lines show traffic-aware routing. Blue, orange, and green mean 20, 50, and 100 robots. Shaded bands are 95% intervals across scenario seeds for each curve.
+- The x-axis is the aware fraction `p`. At `p=0`, every robot uses distance-only routing: move cost 1 with the same PIBT collision handling, map, population, traffic direction, and seed as the compared methods. Both curves share this baseline point.
+- Completion fraction is the share of robots reaching a goal within the 500-step horizon. All runs in the main study have completion 1.0. In the completion panel the green curve is drawn last and covers the orange and blue curves.
+- In plot titles, `w` is the funnel opening width or the gap between flanking walls, and `L` is the wall length. `barrier` is the side length of the square point obstacle. Only the relevant map dimensions affect each layout, so `L` and `barrier` do not change the funnel shown here.
+- `K` is the number of steps projected in a congestion forecast. `weight` sets the congestion penalty strength. `beta` multiplies the penalty for robots predicted to travel in the opposite direction. In the main plots these values are 10, 2, and 2. The title's map width `w` differs from the local clearance factor used inside the geometry-aware score.
+
 ## Main finding at N=100
 
 Mean capped arrival time in steps, averaged over 20 paired seeds. Because all robots arrived, capped arrival equals ordinary arrival time here. The 50% comparison was specified in the plan; it is not presented as an optimized fraction.
@@ -39,6 +47,11 @@ Mean capped arrival time in steps, averaged over 20 paired seeds. Because all ro
 ## Planned summary table at N=50
 
 All rows have 100% completion. Baseline is p=0; aware methods use p=.5. Waiting gap is aware minus unaware; baseline has no aware group. Detours use arrived robots. Planning times are illustrative local wall-clock measurements, not a controlled hardware benchmark.
+
+- **Arrival steps:** Average steps to reach a goal, counting moves and waits. Lower is better.
+- **Wait gap:** Aware robots' mean waits minus unaware robots' mean waits. Negative means aware robots wait less. It is undefined at `p=0` or `p=1`.
+- **Detour ratio:** Moves divided by the shortest path length. A ratio of 1.195 means 19.5% extra travel.
+- **Planning ms/step:** Computer time to calculate the whole swarm's next moves, averaged over simulation steps. For example, 0.668 means 0.668 milliseconds per step. It includes active congestion forecasting, route costs, and PIBT, but excludes setup and passive prediction diagnostics.
 
 | Geometry | Method | Arrival steps | Wait gap | Detour ratio | Planning ms/step |
 | --- | --- | ---: | ---: | ---: | ---: |
